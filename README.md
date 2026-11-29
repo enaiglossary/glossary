@@ -2,7 +2,8 @@ A setup web application ready to be deployed for creating and managing multiling
 
 Prerequisites
 Backend
-- .NET 7 SDK
+- .NET 10 SDK
+- dotnet-ef 9.x tool (`dotnet tool install --global dotnet-ef --version 9.0.23`)
 - MySQL Server (8.x)+
 Frontend
 - Node.js 16+ with npm
