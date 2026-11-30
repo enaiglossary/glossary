@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using glossaryApi.Data;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
@@ -38,13 +39,27 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-var jwtKey = Environment.GetEnvironmentVariable("JwtKey") ?? builder.Configuration["JwtKey"];
-var jwtIssuer = Environment.GetEnvironmentVariable("JwtIssuer") ?? builder.Configuration["JwtIssuer"];
-var jwtAudience = Environment.GetEnvironmentVariable("JwtAudience") ?? builder.Configuration["JwtAudience"];
+// Settings come from appsettings.json, then appsettings.{Environment}.json, then environment
+// variables (Azure App Service "App settings"); later sources override earlier ones.
+var config = builder.Configuration;
 
-if (string.IsNullOrEmpty(jwtKey) || string.IsNullOrEmpty(jwtIssuer) || string.IsNullOrEmpty(jwtAudience))
+string[] requiredSettings = { "JwtKey", "JwtIssuer", "JwtAudience", "MYSQLHOST", "MYSQL_DATABASE", "MYSQLUSER", "MYSQLPASSWORD" };
+var missingSettings = requiredSettings.Where(key => string.IsNullOrWhiteSpace(config[key])).ToList();
+if (missingSettings.Count > 0)
 {
-    throw new InvalidOperationException("JWT configuration is missing. Please check environment variables or appsettings.json");
+    throw new InvalidOperationException(
+        $"Missing required settings: {string.Join(", ", missingSettings)}. " +
+        "Set them as environment variables (on Azure: App Service > Settings > Environment variables) " +
+        "or, for local development, in appsettings.Development.json.");
+}
+
+var jwtKey = config["JwtKey"]!;
+var jwtIssuer = config["JwtIssuer"]!;
+var jwtAudience = config["JwtAudience"]!;
+
+if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
+{
+    throw new InvalidOperationException("JwtKey must be at least 32 characters long.");
 }
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -75,12 +90,16 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
-var mysqlHost = Environment.GetEnvironmentVariable("MYSQLHOST");
-var mysqlDb = Environment.GetEnvironmentVariable("MYSQL_DATABASE");
-var mysqlUser = Environment.GetEnvironmentVariable("MYSQLUSER");
-var mysqlPass = Environment.GetEnvironmentVariable("MYSQLPASSWORD");
-
-var connStr = $"Server={mysqlHost};Database={mysqlDb};User={mysqlUser};Password={mysqlPass};Port=3306;SslMode=Preferred;";
+// The builder escapes special characters (e.g. ';' in the password) correctly.
+var connStr = new MySqlConnector.MySqlConnectionStringBuilder
+{
+    Server = config["MYSQLHOST"],
+    Port = config.GetValue<uint>("MYSQLPORT", 3306),
+    Database = config["MYSQL_DATABASE"],
+    UserID = config["MYSQLUSER"],
+    Password = config["MYSQLPASSWORD"],
+    SslMode = MySqlConnector.MySqlSslMode.Preferred,
+}.ConnectionString;
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connStr, ServerVersion.AutoDetect(connStr))
@@ -102,8 +121,28 @@ builder.Services.AddCors(options =>
 });
 
 
+// Azure App Service terminates HTTPS at its proxy; trust X-Forwarded-Proto so Request.IsHttps is correct.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+}
+
+if (string.IsNullOrWhiteSpace(app.Configuration["CAPTCHA_SECRET_KEY"]))
+{
+    app.Logger.LogWarning("CAPTCHA_SECRET_KEY is not set; suggestion submissions will be rejected until it is configured.");
+}
+
+app.UseForwardedHeaders();
 
 app.UseSwagger();
 app.UseSwaggerUI(options =>

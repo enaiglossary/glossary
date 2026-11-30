@@ -209,9 +209,9 @@ namespace glossaryApi.Controllers
 
         private string GenerateJwtToken()
         {
-            var jwtKey = Environment.GetEnvironmentVariable("JwtKey") ?? _configuration["JwtKey"];
-            var jwtIssuer = Environment.GetEnvironmentVariable("JwtIssuer") ?? _configuration["JwtIssuer"];
-            var jwtAudience = Environment.GetEnvironmentVariable("JwtAudience") ?? _configuration["JwtAudience"];
+            var jwtKey = _configuration["JwtKey"];
+            var jwtIssuer = _configuration["JwtIssuer"];
+            var jwtAudience = _configuration["JwtAudience"];
 
             if (string.IsNullOrEmpty(jwtKey) || string.IsNullOrEmpty(jwtIssuer) || string.IsNullOrEmpty(jwtAudience))
             {
