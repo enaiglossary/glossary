@@ -10,7 +10,7 @@ Frontend
 
 Backend configuration
 
-Settings are read from `appsettings.json`, then `appsettings.{Environment}.json`, then environment variables; later sources override earlier ones. In production (e.g. Azure App Service > Settings > Environment variables) set them as environment variables. Never commit production secrets to the repository.
+Settings are read from `appsettings.json`, then `appsettings.{Environment}.json`, then environment variables; later sources override earlier ones. In production (e.g. Azure App Service > Settings > Environment variables) set them as environment variables. 
 
 Required (the backend will not start without them):
 
