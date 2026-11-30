@@ -3,7 +3,7 @@ A setup web application ready to be deployed for creating and managing multiling
 Prerequisites
 Backend
 - .NET 10 SDK
-- MySQL Server (8.x)+
+- SQL Server 2019+
 - dotnet-ef 9.x tool, only needed when changing the data model (`dotnet tool install --global dotnet-ef --version 9.0.23`)
 Frontend
 - Node.js 16+ with npm
@@ -14,19 +14,20 @@ Settings are read from `appsettings.json`, then `appsettings.{Environment}.json`
 
 Required (the backend will not start without them):
 
-- `MYSQLHOST` - MySQL server host
-- `MYSQLUSER` - Database username
-- `MYSQLPASSWORD` - Database password
+- `SQLSERVERHOST` - SQL Server host
+- `SQLSERVERUSER` - Database username
+- `SQLSERVERPASSWORD` - Database password
 - `JwtKey` - Secret key for JWT tokens (use a long random string, 32+ characters)
 
 Optional:
 
-- `MYSQL_DATABASE` - Database name (default `glossarydb`)
-- `MYSQLPORT` - MySQL port (default `3306`)
+- `SQLSERVER_DATABASE` - Database name (default `glossarydb`)
+- `SQLSERVERPORT` - SQL Server port (default `1433`)
+- `SQLSERVER_TRUST_SERVER_CERTIFICATE` - Whether to trust the server certificate (default `false`; enable only for local development)
 - `JwtIssuer` / `JwtAudience` - JWT issuer and audience (defaults `glossary-api` / `glossary-app`)
 - `CAPTCHA_SECRET_KEY` - Google reCAPTCHA v2 secret key; suggestion submissions are rejected until it is set
 
-For local development, `appsettings.Development.json` contains values for a local MySQL server (`root` / `password`) and Google's reCAPTCHA test key. It is only used when `ASPNETCORE_ENVIRONMENT=Development` (the default for `dotnet run`) and is not included in published builds.
+For local development, `appsettings.Development.json` contains sample credentials for a local SQL Server instance and Google's reCAPTCHA test key. Update the credentials to match your local server. It is only used when `ASPNETCORE_ENVIRONMENT=Development` (the default for `dotnet run`) and is not included in published builds.
 
 Run the Backend
   - navigate to backend/glossaryApi folder

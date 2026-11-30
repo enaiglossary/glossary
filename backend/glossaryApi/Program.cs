@@ -43,7 +43,7 @@ builder.Services.AddSwaggerGen(options =>
 // variables (Azure App Service "App settings"); later sources override earlier ones.
 var config = builder.Configuration;
 
-string[] requiredSettings = { "JwtKey", "JwtIssuer", "JwtAudience", "MYSQLHOST", "MYSQL_DATABASE", "MYSQLUSER", "MYSQLPASSWORD" };
+string[] requiredSettings = { "JwtKey", "JwtIssuer", "JwtAudience", "SQLSERVERHOST", "SQLSERVERUSER", "SQLSERVERPASSWORD" };
 var missingSettings = requiredSettings.Where(key => string.IsNullOrWhiteSpace(config[key])).ToList();
 if (missingSettings.Count > 0)
 {
@@ -91,18 +91,18 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 // The builder escapes special characters (e.g. ';' in the password) correctly.
-var connStr = new MySqlConnector.MySqlConnectionStringBuilder
+var connStr = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder
 {
-    Server = config["MYSQLHOST"],
-    Port = config.GetValue<uint>("MYSQLPORT", 3306),
-    Database = config["MYSQL_DATABASE"],
-    UserID = config["MYSQLUSER"],
-    Password = config["MYSQLPASSWORD"],
-    SslMode = MySqlConnector.MySqlSslMode.Preferred,
+    DataSource = $"{config["SQLSERVERHOST"]},{config.GetValue<int>("SQLSERVERPORT", 1433)}",
+    InitialCatalog = config["SQLSERVER_DATABASE"] ?? "glossarydb",
+    UserID = config["SQLSERVERUSER"],
+    Password = config["SQLSERVERPASSWORD"],
+    Encrypt = true,
+    TrustServerCertificate = config.GetValue<bool>("SQLSERVER_TRUST_SERVER_CERTIFICATE", false),
 }.ConnectionString;
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseMySql(connStr, ServerVersion.AutoDetect(connStr))
+    options.UseSqlServer(connStr)
 );
 
 builder.Services.AddScoped<LanguageService>();
