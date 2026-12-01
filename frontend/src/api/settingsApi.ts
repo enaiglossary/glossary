@@ -4,8 +4,6 @@ import { API_ENDPOINTS } from '../constants';
 export interface NotificationSettingsDto {
   email: string | null;
   senderEmail: string | null;
-  mailjetApiKey: string | null;
-  mailjetApiSecret: string | null;
 }
 
 export const settingsApi = {

@@ -1,7 +1,8 @@
 using System;
-using System.Net.Http.Headers;
 using System.Text;
-using System.Text.Json;
+using Azure;
+using Azure.Communication.Email;
+using Azure.Core;
 using glossaryApi.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -9,19 +10,17 @@ namespace glossaryApi.Services
 {
     public class EmailNotificationService
     {
-        private static readonly Uri MailjetEndpoint = new("https://api.mailjet.com/v3.1/send");
-
         private readonly IServiceScopeFactory _scopeFactory;
-        private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IConfiguration _configuration;
         private readonly ILogger<EmailNotificationService> _logger;
 
         public EmailNotificationService(
             IServiceScopeFactory scopeFactory,
-            IHttpClientFactory httpClientFactory,
+            IConfiguration configuration,
             ILogger<EmailNotificationService> logger)
         {
             _scopeFactory = scopeFactory;
-            _httpClientFactory = httpClientFactory;
+            _configuration = configuration;
             _logger = logger;
         }
 
@@ -37,51 +36,58 @@ namespace glossaryApi.Services
                 return;
             }
 
-            var apiKey = settings.MailjetApiKey;
-            var apiSecret = settings.MailjetApiSecret;
-            if (string.IsNullOrWhiteSpace(apiKey) || string.IsNullOrWhiteSpace(apiSecret))
+            var connectionString = _configuration["ACS_EMAIL_CONNECTION_STRING"];
+            if (string.IsNullOrWhiteSpace(connectionString))
             {
-                _logger.LogInformation("Mailjet credentials are not configured. Skipping email delivery.");
+                _logger.LogInformation("Azure Communication Services Email is not configured. Skipping email delivery.");
                 return;
             }
 
-            var payload = new
+            if (string.IsNullOrWhiteSpace(settings.SenderEmail))
             {
-                Messages = new[]
-                {
-                    new
-                    {
-                        From = new { Email = settings.SenderEmail, Name = "Glossary App" },
-                        To = new[] { new { Email = recipient } },
-                        Subject = "New glossary suggestion received",
-                        TextPart = BuildEmailBody(suggestion)
-                    }
-                }
-            };
-
-            var request = new HttpRequestMessage(HttpMethod.Post, MailjetEndpoint)
-            {
-                Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
-            };
-
-            var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{apiKey}:{apiSecret}"));
-            request.Headers.Authorization = new AuthenticationHeaderValue("Basic", credentials);
-            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                _logger.LogWarning("Azure Communication Services Email sender address is not configured. Skipping email delivery.");
+                return;
+            }
 
             try
             {
-                var httpClient = _httpClientFactory.CreateClient();
-                var response = await httpClient.SendAsync(request);
+                var client = new EmailClient(connectionString);
+                var message = new EmailMessage(
+                    senderAddress: settings.SenderEmail,
+                    recipientAddress: recipient,
+                    content: new EmailContent("New glossary suggestion received")
+                    {
+                        PlainText = BuildEmailBody(suggestion)
+                    });
 
-                if (!response.IsSuccessStatusCode)
+                var operation = await client.SendAsync(WaitUntil.Completed, message);
+                if (operation.Value.Status == EmailSendStatus.Failed)
                 {
-                    var body = await response.Content.ReadAsStringAsync();
-                    _logger.LogWarning("Mailjet notification failed with {StatusCode}: {Body}", response.StatusCode, body);
+                    _logger.LogWarning(
+                        "Azure Communication Services Email did not deliver the notification for suggestion {SuggestionId}.",
+                        suggestion.SuggestionId);
+                    return;
                 }
+
+                _logger.LogInformation(
+                    "Azure Communication Services Email notification for suggestion {SuggestionId} completed with status {Status}.",
+                    suggestion.SuggestionId,
+                    operation.Value.Status);
             }
-            catch (Exception ex)
+            catch (RequestFailedException ex)
             {
-                _logger.LogError(ex, "Failed to send notification for suggestion {SuggestionId}.", suggestion.SuggestionId);
+                _logger.LogError(
+                    ex,
+                    "Azure Communication Services Email failed for suggestion {SuggestionId} with code {ErrorCode}.",
+                    suggestion.SuggestionId,
+                    ex.ErrorCode);
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Azure Communication Services Email configuration is invalid for suggestion {SuggestionId}.",
+                    suggestion.SuggestionId);
             }
         }
 

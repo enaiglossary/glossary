@@ -4,8 +4,6 @@ namespace glossaryApi.Dto
     {
         public string? Email { get; set; }
         public string? SenderEmail { get; set; }
-        public string? MailjetApiKey { get; set; }
-        public string? MailjetApiSecret { get; set; }
     }
 }
 

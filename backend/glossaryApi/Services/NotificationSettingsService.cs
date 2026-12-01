@@ -27,13 +27,11 @@ namespace glossaryApi.Services
                 : settings.SuggestionNotificationEmail;
         }
 
-        public async Task UpdateNotificationSettingsAsync(string? email, string? senderEmail, string? mailjetApiKey, string? mailjetApiSecret)
+        public async Task UpdateNotificationSettingsAsync(string? email, string? senderEmail)
         {
             var settings = await GetOrCreateSettingsAsync();
             settings.SuggestionNotificationEmail = Normalize(email);
             settings.SenderEmail = Normalize(senderEmail);
-            settings.MailjetApiKey = Normalize(mailjetApiKey);
-            settings.MailjetApiSecret = Normalize(mailjetApiSecret);
 
             await _context.SaveChangesAsync();
         }

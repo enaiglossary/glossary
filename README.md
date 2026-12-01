@@ -26,6 +26,7 @@ Optional:
 - `SQLSERVER_TRUST_SERVER_CERTIFICATE` - Whether to trust the server certificate (default `false`; enable only for local development)
 - `JwtIssuer` / `JwtAudience` - JWT issuer and audience (defaults `glossary-api` / `glossary-app`)
 - `CAPTCHA_SECRET_KEY` - Google reCAPTCHA v2 secret key; suggestion submissions are rejected until it is set
+- `ACS_EMAIL_CONNECTION_STRING` - Azure Communication Services Email connection string; required to send suggestion notifications
 
 For local development, `appsettings.Development.json` contains sample credentials for a local SQL Server instance and Google's reCAPTCHA test key. Update the credentials to match your local server. It is only used when `ASPNETCORE_ENVIRONMENT=Development` (the default for `dotnet run`) and is not included in published builds.
 
@@ -43,6 +44,8 @@ Run Frontend
    - npm start
 
 The first time you run the application set up the admin account at `http://<frontend_host>/login`
+
+To enable suggestion email notifications, create Azure Communication Services and Email Communication resources, connect the resources and a verified sending domain, and set the Communication Services connection string as `ACS_EMAIL_CONNECTION_STRING` in the backend environment. In the admin settings, configure the verified sender address and notification recipient address.
 
 
 

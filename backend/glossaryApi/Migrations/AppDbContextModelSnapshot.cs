@@ -82,12 +82,6 @@ namespace glossaryApi.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("NotificationSettingId"));
 
-                    b.Property<string>("MailjetApiKey")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("MailjetApiSecret")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<string>("SenderEmail")
                         .HasColumnType("nvarchar(max)");
 

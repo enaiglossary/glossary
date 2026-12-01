@@ -30,8 +30,6 @@ namespace glossaryApi.Controllers
                 {
                     Email = settings.SuggestionNotificationEmail,
                     SenderEmail = settings.SenderEmail,
-                    MailjetApiKey = settings.MailjetApiKey,
-                    MailjetApiSecret = settings.MailjetApiSecret,
                 });
             }
             catch (Exception ex)
@@ -47,9 +45,7 @@ namespace glossaryApi.Controllers
             {
                 await _notificationSettingsService.UpdateNotificationSettingsAsync(
                     request.Email,
-                    request.SenderEmail,
-                    request.MailjetApiKey,
-                    request.MailjetApiSecret);
+                    request.SenderEmail);
                 return Ok(new { message = "Notification settings updated" });
             }
             catch (Exception ex)
