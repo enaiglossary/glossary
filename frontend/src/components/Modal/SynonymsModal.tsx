@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { ISynonym, ITerm } from '../../models/models';
 import { synonymsApi } from '../../api/synonymsApi';
 import { termsApi } from '../../api/termsApi';
@@ -19,9 +19,22 @@ const SynonymsModal: React.FC<SynonymsModalProps> = ({ termId }) => {
   const [showDropdown, setShowDropdown] = useState(false);
   const [deleteAction, setDeleteAction] = useState<{ id: number; name: string } | null>(null);
 
+  const fetchSynonyms = useCallback(async () => {
+    try {
+      setLoading(true);
+      const response = await synonymsApi.getByTermId(termId);
+      setSynonyms(response.data || []);
+    } catch (error) {
+      console.error('Error fetching synonyms:', error);
+      toast.error('Failed to load synonyms');
+    } finally {
+      setLoading(false);
+    }
+  }, [termId]);
+
   useEffect(() => {
     fetchSynonyms();
-  }, [termId]);
+  }, [fetchSynonyms]);
 
   useEffect(() => {
     if (!searchQuery.trim()) {
@@ -49,19 +62,6 @@ const SynonymsModal: React.FC<SynonymsModalProps> = ({ termId }) => {
 
     return () => clearTimeout(timeoutId);
   }, [searchQuery, termId, synonyms]);
-
-  const fetchSynonyms = async () => {
-    try {
-      setLoading(true);
-      const response = await synonymsApi.getByTermId(termId);
-      setSynonyms(response.data || []);
-    } catch (error) {
-      console.error('Error fetching synonyms:', error);
-      toast.error('Failed to load synonyms');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleAddSynonym = async (synonymTermId: number) => {
     try {

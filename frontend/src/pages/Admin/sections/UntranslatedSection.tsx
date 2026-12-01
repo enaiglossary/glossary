@@ -37,7 +37,7 @@ const UntranslatedSection: React.FC = () => {
   } = usePaginatedUntranslatedData({
     page: currentPage,
     pageSize: PAGINATION.DEFAULT_PAGE_SIZE,
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     languageCode: selectedLanguage?.code || '',
   });
 

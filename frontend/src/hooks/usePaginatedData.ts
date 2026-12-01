@@ -2,7 +2,7 @@ import useSWR from 'swr';
 import { AxiosPromise } from 'axios';
 import { PaginatedResponse, PaginationParams } from '../types/common';
 
-interface UsePaginatedDataOptions<T> {
+interface UsePaginatedDataOptions {
   apiCall: (params?: PaginationParams) => AxiosPromise<any>;
   dataKey: string;
   params: PaginationParams;
@@ -12,7 +12,7 @@ export const usePaginatedData = <T>({
   apiCall,
   dataKey,
   params,
-}: UsePaginatedDataOptions<T>) => {
+}: UsePaginatedDataOptions) => {
   const serializeParams = (params: PaginationParams) => {
     const filtered: Record<string, any> = {};
     for (const [key, value] of Object.entries(params)) {

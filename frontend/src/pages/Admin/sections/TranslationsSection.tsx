@@ -21,7 +21,6 @@ const TranslationsSection: React.FC = () => {
     currentPage,
     setCurrentPage,
     resetPage,
-    clearFilters,
   } = useSearchPagination();
 
   const {
